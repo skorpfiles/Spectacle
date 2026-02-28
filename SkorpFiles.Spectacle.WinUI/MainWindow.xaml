@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>    
+<?xml version="1.0" encoding="utf-8"?>
 <Window
     x:Class="SkorpFiles.Spectacle.WinUI.MainWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -21,9 +21,9 @@
 
         <!-- Верх -->
         <StackPanel Grid.Row="0" Spacing="6">
-            <TextBlock Text="{x:Bind Vm.Artist}" Opacity="0.85" FontSize="18" TextTrimming="CharacterEllipsis"/>
-            <TextBlock Text="{x:Bind Vm.Title}" FontSize="32" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
-            <TextBlock Text="{x:Bind Vm.AlbumYear}" Opacity="0.7" FontSize="13" TextTrimming="CharacterEllipsis"/>
+            <TextBlock Text="{Binding Artist}" Opacity="0.85" FontSize="18" TextTrimming="CharacterEllipsis"/>
+            <TextBlock Text="{Binding Title}" FontSize="32" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+            <TextBlock Text="{Binding AlbumYear}" Opacity="0.7" FontSize="13" TextTrimming="CharacterEllipsis"/>
         </StackPanel>
 
         <!-- Обложка -->
@@ -41,7 +41,7 @@
                     BorderThickness="1"
                     Padding="10">
 
-                <Image Source="{x:Bind Vm.CoverImage}" Stretch="UniformToFill" Height="320"/>
+                <Image Source="{Binding CoverImage}" Stretch="UniformToFill" Height="320"/>
             </Border>
         </Grid>
 
@@ -64,16 +64,16 @@
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
 
-                    <TextBlock Grid.Column="0" Text="{x:Bind Vm.CurrentTime}" Opacity="0.75" VerticalAlignment="Center"/>
+                    <TextBlock Grid.Column="0" Text="{Binding CurrentTime}" Opacity="0.75" VerticalAlignment="Center"/>
 
                     <Slider Grid.Column="1"
                             Minimum="0"
-                            Maximum="{x:Bind Vm.ProgressMax}"
-                            Value="{x:Bind Vm.ProgressValue, Mode=TwoWay}"
+                            Maximum="{Binding ProgressMax}"
+                            Value="{Binding ProgressValue, Mode=TwoWay}"
                             PointerPressed="ProgressSlider_PointerPressed"
                             PointerReleased="ProgressSlider_PointerReleased"/>
 
-                    <TextBlock Grid.Column="2" Text="{x:Bind Vm.TotalTime}" Opacity="0.75" VerticalAlignment="Center"/>
+                    <TextBlock Grid.Column="2" Text="{Binding TotalTime}" Opacity="0.75" VerticalAlignment="Center"/>
                 </Grid>
 
                 <!-- Управление -->
@@ -88,14 +88,14 @@
                     </Grid.ColumnDefinitions>
 
                     <Button Grid.Column="0" Content="Open file" Click="OpenFile_Click"/>
-                    <Button Grid.Column="1" Content="{x:Bind Vm.PlayPauseText}" Command="{x:Bind Vm.PlayPauseCommand}"/>
-                    <Button Grid.Column="2" Content="Stop" Command="{x:Bind Vm.StopCommand}"/>
+                    <Button Grid.Column="1" Content="{Binding PlayPauseText}" Command="{Binding PlayPauseCommand}"/>
+                    <Button Grid.Column="2" Content="Stop" Command="{Binding StopCommand}"/>
 
                     <TextBlock Grid.Column="4" VerticalAlignment="Center" Opacity="0.75" Text="Volume"/>
                     <Slider Grid.Column="5"
                             Minimum="0"
                             Maximum="1"
-                            Value="{x:Bind Vm.Volume, Mode=TwoWay}"/>
+                            Value="{Binding Volume, Mode=TwoWay}"/>
                 </Grid>
             </StackPanel>
         </Border>

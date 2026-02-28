@@ -22,20 +22,14 @@ public sealed partial class MainWindow : Window
     {
         InitializeComponent();
 
-        Debug.WriteLine("BaseDirectory = " + AppContext.BaseDirectory);
-
-        var ff = Directory.EnumerateFiles(AppContext.BaseDirectory, "FFmpegInteropX*", SearchOption.TopDirectoryOnly).ToArray();
-        Debug.WriteLine("FFmpegInteropX* files:\n" + string.Join("\n", ff.Select(Path.GetFileName)));
-
-        var av = Directory.EnumerateFiles(AppContext.BaseDirectory, "av*.dll", SearchOption.TopDirectoryOnly).Take(50).ToArray();
-        Debug.WriteLine("av*.dll files count = " + av.Length);
-
         // “Ручная DI” без контейнера: UI не тянет NuGet проигрывания/тегов
-        var engine = new FfmpegAudioPlaybackEngine();
+        var engine = new AudioPlaybackEngine();
         var meta = new TagLibMetadataReader();
         var player = new PlayerService(engine, meta);
 
         Vm = new AppViewModel(player, DispatcherQueue);
+
+        Root.DataContext = Vm;
     }
 
     private async void OpenFile_Click(object sender, RoutedEventArgs e)

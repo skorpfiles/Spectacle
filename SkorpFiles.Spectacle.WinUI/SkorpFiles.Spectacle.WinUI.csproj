@@ -45,11 +45,6 @@
     <ProjectReference Include="..\SkorpFiles.Spectacle.Core\SkorpFiles.Spectacle.Core.csproj" />
   </ItemGroup>
 
-  <ItemGroup>
-	<PackageReference Include="FFmpegInteropX" Version="1.1.0-pre50"/>
-	<PackageReference Include="FFmpegInteropX.FFmpegUWP" Version="5.1.100"/>
-  </ItemGroup>
-
   <!--
     Defining the "HasPackageAndPublishMenuAddedByProject" property here allows the Solution
     Explorer "Package and Publish" context menu entry to be enabled for this project even if
