@@ -1,44 +1,40 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using Microsoft.UI.Dispatching;
-using Microsoft.UI.Xaml.Media.Imaging;
 using SkorpFiles.Spectacle.Core;
 using SkorpFiles.Spectacle.Core.Contracts;
 using System;
 using System.IO;
-using System.Runtime.InteropServices.WindowsRuntime;
 using System.Threading.Tasks;
+using System.Windows.Media.Imaging;
 using Windows.Storage;
-using static System.Net.WebRequestMethods;
 
-namespace SkorpFiles.Spectacle.WinUI;
+namespace SkorpFiles.Spectacle.App;
 
 public partial class AppViewModel : ObservableObject
 {
     private readonly PlayerService _player;
-    private readonly DispatcherQueue _ui;
+    private readonly System.Windows.Threading.Dispatcher _ui;
 
     private bool _isUserSeeking;
 
-    public AppViewModel(PlayerService player, DispatcherQueue ui)
+    public AppViewModel(PlayerService player, System.Windows.Threading.Dispatcher ui)
     {
         _player = player;
         _ui = ui;
 
-        // Подписки на события “движка” (они могут приходить не из UI потока)
-        _player.Engine.PlaybackStateChanged += (_, st) => _ui.TryEnqueue(() =>
+        _player.Engine.PlaybackStateChanged += (_, st) => _ui.Invoke(() =>
         {
             IsPlaying = st == PlaybackState.Playing;
             PlayPauseText = IsPlaying ? "Pause" : "Play";
         });
 
-        _player.Engine.DurationChanged += (_, dur) => _ui.TryEnqueue(() =>
+        _player.Engine.DurationChanged += (_, dur) => _ui.Invoke(() =>
         {
             TotalTime = FormatTime(dur);
             ProgressMax = Math.Max(1, dur.TotalSeconds);
         });
 
-        _player.Engine.PositionChanged += (_, pos) => _ui.TryEnqueue(() =>
+        _player.Engine.PositionChanged += (_, pos) => _ui.Invoke(() =>
         {
             CurrentTime = FormatTime(pos);
             if (!_isUserSeeking) ProgressValue = pos.TotalSeconds;
@@ -47,7 +43,6 @@ public partial class AppViewModel : ObservableObject
         Volume = 0.8;
     }
 
-    // ---------- Bindable properties ----------
     [ObservableProperty] private string artist = "—";
     [ObservableProperty] private string title = "—";
     [ObservableProperty] private string albumYear = "—";
@@ -60,7 +55,7 @@ public partial class AppViewModel : ObservableObject
     [ObservableProperty] private double progressMax = 1;
     [ObservableProperty] private double progressValue = 0;
 
-    [ObservableProperty] private double volume; // 0..1
+    [ObservableProperty] private double volume;
 
     partial void OnVolumeChanged(double value)
         => _player.Engine.Volume = Math.Clamp(value, 0, 1);
@@ -68,7 +63,6 @@ public partial class AppViewModel : ObservableObject
     [ObservableProperty] private bool isPlaying;
     [ObservableProperty] private string playPauseText = "Play";
 
-    // ---------- Public API for View ----------
     public async Task OpenAndAutoplayAsync(StorageFile file)
     {
         var info = await _player.OpenAsync(file);
@@ -80,14 +74,12 @@ public partial class AppViewModel : ObservableObject
 
         CoverImage = await CreateCoverAsync(info.CoverBytes);
 
-        // сброс seekbar
         ProgressValue = 0;
         CurrentTime = "00:00";
 
         _player.Engine.Play();
     }
 
-    // ---------- Commands ----------
     [RelayCommand]
     private void PlayPause()
     {
@@ -103,7 +95,6 @@ public partial class AppViewModel : ObservableObject
         CurrentTime = "00:00";
     }
 
-    // ---------- Seek helpers ----------
     public void BeginSeek() => _isUserSeeking = true;
 
     public void EndSeek()
@@ -112,7 +103,6 @@ public partial class AppViewModel : ObservableObject
         _player.Engine.Seek(TimeSpan.FromSeconds(ProgressValue));
     }
 
-    // ---------- Utils ----------
     private static string FormatTime(TimeSpan t)
     {
         if (t < TimeSpan.Zero) t = TimeSpan.Zero;
@@ -127,7 +117,12 @@ public partial class AppViewModel : ObservableObject
 
         var bmp = new BitmapImage();
         using var ms = new MemoryStream(bytes);
-        await bmp.SetSourceAsync(ms.AsRandomAccessStream());
+        ms.Seek(0, SeekOrigin.Begin);
+        bmp.BeginInit();
+        bmp.StreamSource = ms;
+        bmp.CacheOption = BitmapCacheOption.OnLoad;
+        bmp.EndInit();
+        bmp.Freeze();
         return bmp;
     }
 }

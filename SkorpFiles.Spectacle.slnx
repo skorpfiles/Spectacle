@@ -4,6 +4,7 @@
     <Platform Name="x64" />
     <Platform Name="x86" />
   </Configurations>
+  <Project Path="SkorpFiles.Spectacle.App/SkorpFiles.Spectacle.App.csproj" Id="1ad35198-c68f-4450-88d2-b11adbe35cef" />
   <Project Path="SkorpFiles.Spectacle.Core/SkorpFiles.Spectacle.Core.csproj" />
   <Project Path="SkorpFiles.Spectacle.WinUI/SkorpFiles.Spectacle.WinUI.csproj">
     <Platform Solution="*|ARM64" Project="ARM64" />
