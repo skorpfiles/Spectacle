@@ -1,0 +1,10 @@
+{
+  "profiles": {
+    "SkorpFiles.Spectacle.WinUI (Package)": {
+      "commandName": "MsixPackage"
+    },
+    "SkorpFiles.Spectacle.WinUI (Unpackaged)": {
+      "commandName": "Project"
+    }
+  }
+}
