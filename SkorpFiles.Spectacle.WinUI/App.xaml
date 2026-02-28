@@ -3,7 +3,8 @@
     x:Class="SkorpFiles.Spectacle.WinUI.App"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:local="using:SkorpFiles.Spectacle.WinUI">
+    xmlns:local="using:SkorpFiles.Spectacle.WinUI"
+    xmlns:conv="using:SkorpFiles.Spectacle.WinUI.Converters">
     <Application.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
@@ -11,6 +12,7 @@
                 <!-- Other merged dictionaries here -->
             </ResourceDictionary.MergedDictionaries>
             <!-- Other app resources here -->
+            <conv:HalfMinSizeConverter x:Key="HalfMinSizeConverter"/>
         </ResourceDictionary>
     </Application.Resources>
 </Application>
