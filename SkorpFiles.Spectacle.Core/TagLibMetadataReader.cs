@@ -26,6 +26,9 @@ public sealed class TagLibMetadataReader : ITrackMetadataReader
                 Title = tagFile.Tag.Title ?? Path.GetFileNameWithoutExtension(file.Name),
                 Album = tagFile.Tag.Album,
                 Year = tagFile.Tag.Year > 0 ? tagFile.Tag.Year : null,
+                BitrateKbps = tagFile.Properties.AudioBitrate > 0 ? tagFile.Properties.AudioBitrate : null,
+                SampleRateKHz = tagFile.Properties.AudioSampleRate > 0 ? tagFile.Properties.AudioSampleRate / 1000.0 : null,
+                BitsPerSample = tagFile.Properties.BitsPerSample > 0 ? tagFile.Properties.BitsPerSample : null,
                 CoverBytes = cover
             };
         }, ct);

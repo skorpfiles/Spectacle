@@ -4,6 +4,7 @@ using SkorpFiles.Spectacle.Core;
 using SkorpFiles.Spectacle.Core.Contracts;
 using System;
 using System.IO;
+using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Media.Imaging;
 using Windows.Storage;
@@ -43,9 +44,11 @@ public partial class AppViewModel : ObservableObject
         Volume = 0.8;
     }
 
-    [ObservableProperty] private string artist = "—";
-    [ObservableProperty] private string title = "—";
-    [ObservableProperty] private string albumYear = "—";
+    [ObservableProperty] private string artist = "";
+    [ObservableProperty] private string title = "";
+    [ObservableProperty] private string albumYear = "";
+
+    [ObservableProperty] private string trackProperties = "";
 
     [ObservableProperty] private BitmapImage? coverImage;
 
@@ -67,10 +70,12 @@ public partial class AppViewModel : ObservableObject
     {
         var info = await _player.OpenAsync(file);
 
-        Artist = string.IsNullOrWhiteSpace(info.Artist) ? "Unknown artist" : info.Artist!;
+        Artist = string.IsNullOrWhiteSpace(info.Artist) ? "" : info.Artist!;
         Title = string.IsNullOrWhiteSpace(info.Title) ? Path.GetFileNameWithoutExtension(info.FileName) : info.Title!;
-        var year = info.Year is uint y ? y.ToString() : "—";
-        AlbumYear = $"{(string.IsNullOrWhiteSpace(info.Album) ? "Unknown album" : info.Album)} • {year}";
+        var year = info.Year is uint y ? y.ToString() : null;
+        var album = string.IsNullOrWhiteSpace(info.Album) ? null : info.Album;
+        AlbumYear = $"{album ?? ""}{(year != null && album != null ? " • " : "")}{year ?? ""}";
+        TrackProperties = GetTrackProperties(info);
 
         CoverImage = await CreateCoverAsync(info.CoverBytes);
 
@@ -78,6 +83,40 @@ public partial class AppViewModel : ObservableObject
         CurrentTime = "00:00";
 
         _player.Engine.Play();
+    }
+
+    private string GetTrackProperties(TrackInfo? info)
+    {
+        var result = new StringBuilder();
+        if (info is null) 
+            return result.ToString();
+
+        if ((info.BitrateKbps ?? 0) > 0)
+            result.Append($"{info.BitrateKbps?.ToString()} kbps ");
+
+        if ((info.SampleRateKHz ?? 0) > 0)
+            result.Append($"{info.SampleRateKHz?.ToString("0.#")} kHz ");
+
+        if ((info.BitsPerSample ?? 0) > 0)
+            result.Append($"{info.BitsPerSample} bit ");
+
+        if (info.FileName.EndsWith(".mp3", StringComparison.OrdinalIgnoreCase))
+        {
+            result.Append("MP3");
+        }
+        else if (info.FileName.EndsWith(".flac", StringComparison.OrdinalIgnoreCase))
+        {
+            result.Append("FLAC");
+        }
+        else if (info.FileName.EndsWith(".wma", StringComparison.OrdinalIgnoreCase))
+        {
+            result.Append("WMA");
+        }
+        else if (info.FileName.EndsWith(".wav", StringComparison.OrdinalIgnoreCase))
+        {
+            result.Append("WAV");
+        }
+        return result.ToString();
     }
 
     [RelayCommand]

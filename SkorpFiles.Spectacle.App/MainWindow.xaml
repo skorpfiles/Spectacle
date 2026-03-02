@@ -1,13 +1,17 @@
 ﻿<Window x:Class="SkorpFiles.Spectacle.App.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:converters="clr-namespace:SkorpFiles.Spectacle.App.Converters"
         Title="Spectacle Player" 
-        Height="450" 
+        Height="700" 
         Width="800"
         Foreground="#FFFFFF"
         AllowDrop="True"
         DragOver="Root_DragOver"
         Drop="Root_Drop">
+    <Window.Resources>
+        <converters:IsPlayingToIconPathConverter x:Key="IsPlayingToIconPath" />
+    </Window.Resources>
     <Window.Background>
         <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
             <GradientStop Color="#06143A" Offset="0.0"/>
@@ -76,17 +80,34 @@
                         <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="220"/>
                     </Grid.ColumnDefinitions>
 
-                    <Button Grid.Column="0" Margin="0,0,10,0" Content="Open file" Click="OpenFile_Click"/>
-                    <Button Grid.Column="1" Margin="0,0,10,0" Content="{Binding PlayPauseText}" Command="{Binding PlayPauseCommand}"/>
-                    <Button Grid.Column="2" Content="Stop" Command="{Binding StopCommand}"/>
+                    <Button Grid.Column="0" Margin="0,0,10,0" Background="Transparent" BorderThickness="0" Click="OpenFile_Click">
+                        <Image Source="/Pics/folder_4152306 white.png"
+                           Width="24"
+                           Height="24"
+                           Stretch="Uniform"/>
+                    </Button>
+                    <Button Grid.Column="1" Margin="0,0,10,0" Background="Transparent" BorderThickness="0" Command="{Binding PlayPauseCommand}">
+                        <Image Source="{Binding IsPlaying, Converter={StaticResource ResourceKey=IsPlayingToIconPath}}"
+                           Width="24"
+                           Height="24"
+                           Stretch="Uniform"/>
+                    </Button>
+                    <Button Grid.Column="2" Margin="0,0,10,0" Background="Transparent" BorderThickness="0" Command="{Binding StopCommand}">
+                        <Image Source="/Pics/stop_4153156 white.png"
+                           Width="24"
+                           Height="24"
+                           Stretch="Uniform"/>
+                    </Button>
+                    <TextBlock Grid.Column="3" VerticalAlignment="Center" Text="{Binding TrackProperties}"/>
 
-                    <TextBlock Grid.Column="4" Margin="0,0,10,0" VerticalAlignment="Center" Opacity="0.75" Text="Volume"/>
-                    <Slider Grid.Column="5"
+                    <TextBlock Grid.Column="5" Margin="0,0,10,0" VerticalAlignment="Center" Opacity="0.75" Text="Volume"/>
+                    <Slider VerticalAlignment="Center" Grid.Column="6"
                             Minimum="0"
                             Maximum="1"
                             Value="{Binding Volume, Mode=TwoWay}"/>
