@@ -14,9 +14,9 @@ public interface IAudioPlaybackEngine : IDisposable
     event EventHandler<string>? PlaybackFailed;
 
     /// <summary>
-    /// Raised with a description of the output format when playback starts, and with an empty string when it stops.
+    /// Raised with the sample rate that the device receives, in Hz, when playback starts or moves to another device or mode.
     /// </summary>
-    event EventHandler<string>? OutputChanged;
+    event EventHandler<int>? OutputSampleRateChanged;
 
     PlaybackState State { get; }
     TimeSpan Position { get; }

@@ -59,7 +59,7 @@ public sealed class WasapiPlaybackEngine : IAudioPlaybackEngine
     public event EventHandler<TimeSpan>? PositionChanged;
     public event EventHandler<TimeSpan>? DurationChanged;
     public event EventHandler<string>? PlaybackFailed;
-    public event EventHandler<string>? OutputChanged;
+    public event EventHandler<int>? OutputSampleRateChanged;
 
     public PlaybackState State => _state;
 
@@ -233,7 +233,7 @@ public sealed class WasapiPlaybackEngine : IAudioPlaybackEngine
         _output.Stopped += (sender, error) => Post(() => OnOutputStopped((AudioOutput)sender!, error));
         _output.Play();
         _outputStartedAt = Environment.TickCount64;
-        OutputChanged?.Invoke(this, _output.Description);
+        OutputSampleRateChanged?.Invoke(this, _output.SampleRate);
     }
 
     /// <summary>
@@ -246,7 +246,6 @@ public sealed class WasapiPlaybackEngine : IAudioPlaybackEngine
             _frame = _output.Position;
             _output.Dispose();
             _output = null;
-            OutputChanged?.Invoke(this, string.Empty);
         }
 
         _outputDevice?.Dispose();

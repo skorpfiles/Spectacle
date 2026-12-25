@@ -118,10 +118,7 @@
                            Height="24"
                            Stretch="Uniform"/>
                     </Button>
-                    <StackPanel Grid.Column="3" VerticalAlignment="Center">
-                        <TextBlock Text="{Binding TrackProperties}"/>
-                        <TextBlock Text="{Binding OutputDescription}" Opacity="0.75"/>
-                    </StackPanel>
+                    <TextBlock Grid.Column="3" VerticalAlignment="Center" Text="{Binding TrackProperties}"/>
 
                     <CheckBox Grid.Column="5" Margin="0,0,20,0" VerticalAlignment="Center" Foreground="#FFFFFF"
                               IsChecked="{Binding ExclusiveMode}"

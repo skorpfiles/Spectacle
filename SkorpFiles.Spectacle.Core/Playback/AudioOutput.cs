@@ -21,7 +21,7 @@ internal sealed class AudioOutput : IDisposable
     private AudioOutput(TrackSource source, long startFrame, MMDevice device, WaveFormatExtensible format, bool exclusive, float gain)
     {
         DeviceId = device.ID;
-        Description = Describe(source.SampleRate, format, exclusive);
+        SampleRate = format.SampleRate;
         _position = startFrame;
 
         var builder = new WasapiPlayerBuilder()
@@ -63,7 +63,8 @@ internal sealed class AudioOutput : IDisposable
 
     public string DeviceId { get; }
 
-    public string Description { get; }
+    /// <summary>The sample rate that the device receives, in Hz.</summary>
+    public int SampleRate { get; }
 
     /// <summary>The track position being heard, in frames.</summary>
     public long Position
@@ -151,15 +152,4 @@ internal sealed class AudioOutput : IDisposable
         8 => 0x63F, // 7.1
         _ => (1 << channels) - 1
     };
-
-    private static string Describe(int sourceRate, WaveFormatExtensible format, bool exclusive)
-    {
-        var rate = $"{format.SampleRate / 1000.0:0.#} kHz";
-        if (exclusive)
-            return $"Exclusive: {rate}, {format.ValidBitsPerSample} bit";
-
-        return sourceRate == format.SampleRate
-            ? $"Shared: {rate}"
-            : $"Shared: resampled to {rate}";
-    }
 }

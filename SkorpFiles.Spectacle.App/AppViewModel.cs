@@ -17,6 +17,9 @@ public partial class AppViewModel : ObservableObject
 
     private bool _isUserSeeking;
 
+    private TrackInfo? _track;
+    private int? _outputSampleRate; // in Hz, unknown until the track starts playing
+
     public AppViewModel(PlayerService player, System.Windows.Threading.Dispatcher ui)
     {
         _player = player;
@@ -44,7 +47,11 @@ public partial class AppViewModel : ObservableObject
         });
 
         _player.Engine.PlaybackFailed += (_, message) => _ui.InvokeAsync(() => ErrorMessage = $"Playback stopped: {message}");
-        _player.Engine.OutputChanged += (_, description) => _ui.InvokeAsync(() => OutputDescription = description);
+        _player.Engine.OutputSampleRateChanged += (_, sampleRate) => _ui.InvokeAsync(() =>
+        {
+            _outputSampleRate = sampleRate;
+            TrackProperties = GetTrackProperties(_track);
+        });
 
         Volume = 0.8;
     }
@@ -54,8 +61,6 @@ public partial class AppViewModel : ObservableObject
     [ObservableProperty] private string albumYear = string.Empty;
 
     [ObservableProperty] private string trackProperties = string.Empty;
-
-    [ObservableProperty] private string outputDescription = string.Empty;
 
     [ObservableProperty] private string errorMessage = string.Empty;
 
@@ -100,6 +105,8 @@ public partial class AppViewModel : ObservableObject
         var year = info.Year is uint y ? y.ToString() : null;
         var album = string.IsNullOrWhiteSpace(info.Album) ? null : info.Album;
         AlbumYear = $"{album ?? string.Empty}{(year != null && album != null ? " • " : string.Empty)}{year ?? string.Empty}";
+        _track = info;
+        _outputSampleRate = null;
         TrackProperties = GetTrackProperties(info);
 
         // Asynchronously create the cover bitmap off the UI thread and assign the result when ready.
@@ -120,8 +127,12 @@ public partial class AppViewModel : ObservableObject
         if ((info.BitrateKbps ?? 0) > 0)
             result.Append($"{info.BitrateKbps?.ToString()} kbps ");
 
-        if ((info.SampleRateKHz ?? 0) > 0)
-            result.Append($"{info.SampleRateKHz?.ToString("0.#")} kHz ");
+        if (info.SampleRateKHz is > 0 and var fileSampleRate)
+        {
+            // Show what is really heard: a higher output rate adds no detail to the track, and a lower one removes some.
+            var heardSampleRate = Math.Min(fileSampleRate, _outputSampleRate / 1000.0 ?? fileSampleRate);
+            result.Append($"{heardSampleRate:0.#} kHz ");
+        }
 
         if ((info.BitsPerSample ?? 0) > 0)
             result.Append($"{info.BitsPerSample} bit ");
