@@ -22,23 +22,26 @@ public partial class AppViewModel : ObservableObject
         _player = player;
         _ui = ui;
 
-        _player.Engine.PlaybackStateChanged += (_, st) => _ui.Invoke(() =>
+        // The handlers are queued rather than invoked synchronously, so that the UI never blocks the engine's threads.
+        _player.Engine.PlaybackStateChanged += (_, st) => _ui.InvokeAsync(() =>
         {
             IsPlaying = st == PlaybackState.Playing;
         });
 
-        _player.Engine.DurationChanged += (_, dur) => _ui.Invoke(() =>
+        _player.Engine.DurationChanged += (_, dur) => _ui.InvokeAsync(() =>
         {
             TotalTime = FormatTime(dur);
             ProgressMax = Math.Max(1, dur.TotalSeconds);
         });
 
-        _player.Engine.PositionChanged += (_, pos) => _ui.Invoke(() =>
+        _player.Engine.PositionChanged += (_, pos) => _ui.InvokeAsync(() =>
         {
             CurrentTime = FormatTime(pos);
             if (!_isUserSeeking) 
                 ProgressValue = pos.TotalSeconds;
         });
+
+        _player.Engine.PlaybackFailed += (_, message) => _ui.InvokeAsync(() => ErrorMessage = $"Can't play this file: {message}");
 
         Volume = 0.8;
     }
@@ -48,6 +51,8 @@ public partial class AppViewModel : ObservableObject
     [ObservableProperty] private string albumYear = string.Empty;
 
     [ObservableProperty] private string trackProperties = string.Empty;
+
+    [ObservableProperty] private string errorMessage = string.Empty;
 
     [ObservableProperty] private BitmapImage? coverImage;
 
@@ -64,9 +69,21 @@ public partial class AppViewModel : ObservableObject
 
     [ObservableProperty] private bool isPlaying;
 
-    public async Task OpenAndAutoplayAsync(StorageFile file)
+    public async Task OpenAndAutoplayAsync(string path)
     {
-        var info = await _player.OpenAsync(file);
+        ErrorMessage = string.Empty;
+
+        TrackInfo info;
+        try
+        {
+            var file = await StorageFile.GetFileFromPathAsync(path);
+            info = await _player.OpenAsync(file);
+        }
+        catch (Exception ex)
+        {
+            ErrorMessage = $"Can't open {Path.GetFileName(path)}: {ex.Message.Trim()}";
+            return;
+        }
 
         Artist = string.IsNullOrWhiteSpace(info.Artist) ? string.Empty : info.Artist!;
         Title = string.IsNullOrWhiteSpace(info.Title) ? Path.GetFileNameWithoutExtension(info.FileName) : info.Title!;
@@ -156,14 +173,22 @@ public partial class AppViewModel : ObservableObject
 
         return Task.Run(() =>
         {
-            using var ms = new MemoryStream(bytes);
-            BitmapImage bmp = new BitmapImage();
-            bmp.BeginInit();
-            bmp.StreamSource = ms;
-            bmp.CacheOption = BitmapCacheOption.OnLoad;
-            bmp.EndInit();
-            bmp.Freeze();
-            return bmp ?? null;
+            try
+            {
+                using var ms = new MemoryStream(bytes);
+                BitmapImage bmp = new BitmapImage();
+                bmp.BeginInit();
+                bmp.StreamSource = ms;
+                bmp.CacheOption = BitmapCacheOption.OnLoad;
+                bmp.EndInit();
+                bmp.Freeze();
+                return bmp;
+            }
+            catch (Exception)
+            {
+                // A damaged or unsupported cover picture must not prevent the track from playing.
+                return null;
+            }
         });
     }
 }

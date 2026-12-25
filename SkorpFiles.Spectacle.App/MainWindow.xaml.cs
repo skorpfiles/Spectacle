@@ -5,13 +5,14 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
-using Windows.Storage;
 
 namespace SkorpFiles.Spectacle.App
 {
     public partial class MainWindow : Window
     {
         public AppViewModel Vm { get; }
+
+        private readonly PlayerService _player;
 
         private static readonly string[] AllowedExt = [".mp3", ".wav", ".flac", ".wma", ".m4a", ".aac", ".aiff"];
 
@@ -21,11 +22,17 @@ namespace SkorpFiles.Spectacle.App
 
             var engine = new AudioPlaybackEngine();
             var meta = new TagLibMetadataReader();
-            var player = new PlayerService(engine, meta);
+            _player = new PlayerService(engine, meta);
 
-            Vm = new AppViewModel(player, Dispatcher);
+            Vm = new AppViewModel(_player, Dispatcher);
 
             Root.DataContext = Vm;
+        }
+
+        protected override void OnClosed(EventArgs e)
+        {
+            _player.Dispose();
+            base.OnClosed(e);
         }
 
         private async void OpenFile_Click(object sender, RoutedEventArgs e)
@@ -38,8 +45,7 @@ namespace SkorpFiles.Spectacle.App
 
             if (dialog.ShowDialog() == true)
             {
-                var file = await StorageFile.GetFileFromPathAsync(dialog.FileName);
-                await Vm.OpenAndAutoplayAsync(file);
+                await Vm.OpenAndAutoplayAsync(dialog.FileName);
             }
         }
 
@@ -66,8 +72,7 @@ namespace SkorpFiles.Spectacle.App
                     var filePath = files[0];
                     if (AllowedExt.Contains(Path.GetExtension(filePath), StringComparer.OrdinalIgnoreCase))
                     {
-                        var file = await StorageFile.GetFileFromPathAsync(filePath);
-                        await Vm.OpenAndAutoplayAsync(file);
+                        await Vm.OpenAndAutoplayAsync(filePath);
                     }
                 }
             }

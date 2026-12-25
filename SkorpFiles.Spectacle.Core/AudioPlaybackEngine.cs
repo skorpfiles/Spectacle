@@ -19,6 +19,7 @@ public sealed class AudioPlaybackEngine : IAudioPlaybackEngine
     public event EventHandler<PlaybackState>? PlaybackStateChanged;
     public event EventHandler<TimeSpan>? PositionChanged;
     public event EventHandler<TimeSpan>? DurationChanged;
+    public event EventHandler<string>? PlaybackFailed;
 
     public PlaybackState State { get; set; } = PlaybackState.Stopped;
 
@@ -40,10 +41,7 @@ public sealed class AudioPlaybackEngine : IAudioPlaybackEngine
         session.PlaybackStateChanged += OnPlaybackStateChanged;
         session.NaturalDurationChanged += OnNaturalDurationChanged;
 
-        _player.MediaFailed += (_, __) =>
-        {
-            Stop();
-        };
+        _player.MediaFailed += (_, args) => Fail(args.ExtendedErrorCode);
 
         StartPositionLoop();
     }
@@ -93,10 +91,12 @@ public sealed class AudioPlaybackEngine : IAudioPlaybackEngine
 
         AttachPlaybackList(newList);
 
+        var oldList = _list;
         _list = newList;
         _list.StartingItem = _list.Items[startIndex];
 
         _player.Source = _list;
+        DisposeSources(oldList);
 
         lock (_gate)
         {
@@ -176,8 +176,23 @@ public sealed class AudioPlaybackEngine : IAudioPlaybackEngine
     }
 
     private void OnItemFailed(MediaPlaybackList sender, MediaPlaybackItemFailedEventArgs args)
+        => Fail(args.Error.ExtendedError);
+
+    private void Fail(Exception? error)
     {
         Stop();
+        PlaybackFailed?.Invoke(this, string.IsNullOrWhiteSpace(error?.Message)
+            ? "Windows cannot play this file."
+            : error.Message.Trim());
+    }
+
+    private static void DisposeSources(MediaPlaybackList? list)
+    {
+        if (list is null)
+            return;
+
+        foreach (var item in list.Items)
+            item.Source.Dispose();
     }
 
     private void OnPlaybackStateChanged(MediaPlaybackSession sender, object args)
@@ -262,5 +277,6 @@ public sealed class AudioPlaybackEngine : IAudioPlaybackEngine
         _positionLoopCts.Dispose();
 
         _player.Dispose();
+        DisposeSources(_list);
     }
 }

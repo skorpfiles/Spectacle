@@ -8,6 +8,11 @@ public interface IAudioPlaybackEngine : IDisposable
     event EventHandler<TimeSpan>? PositionChanged;
     event EventHandler<TimeSpan>? DurationChanged;
 
+    /// <summary>
+    /// Raised when a track cannot be opened or stops because of an error. The argument is a message for the user.
+    /// </summary>
+    event EventHandler<string>? PlaybackFailed;
+
     PlaybackState State { get; }
     TimeSpan Position { get; }
     TimeSpan Duration { get; }

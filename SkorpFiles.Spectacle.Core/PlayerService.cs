@@ -5,7 +5,7 @@ using Windows.Storage;
 
 namespace SkorpFiles.Spectacle.Core;
 
-public sealed class PlayerService
+public sealed class PlayerService : IDisposable
 {
     public IAudioPlaybackEngine Engine { get; }
     public ITrackMetadataReader Metadata { get; }
@@ -22,7 +22,19 @@ public sealed class PlayerService
         var metaTask = Metadata.ReadAsync(file, ct);
         var openTask = Engine.OpenAsync(file, ct);
 
-        await Task.WhenAll(metaTask, openTask);
-        return await metaTask;
+        await openTask;
+
+        try
+        {
+            return await metaTask;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // Unreadable tags must not prevent the track from playing.
+            Debug.WriteLine($"Failed to read tags: {ex}");
+            return new TrackInfo { FileName = file.Name };
+        }
     }
+
+    public void Dispose() => Engine.Dispose();
 }
