@@ -18,16 +18,6 @@ public sealed class PlayerService
 
     public async Task<TrackInfo> OpenAsync(StorageFile file, CancellationToken ct = default)
     {
-        Debug.WriteLine("BaseDirectory = " + AppContext.BaseDirectory);
-        var dotnetPath = Path.Combine(AppContext.BaseDirectory, "FFmpegInteropX.DotNet.dll");
-        Debug.WriteLine("DotNet exists = " + File.Exists(dotnetPath));
-
-        if (File.Exists(dotnetPath))
-        {
-            var an = AssemblyName.GetAssemblyName(dotnetPath);
-            Debug.WriteLine($"DotNet AssemblyName = {an.FullName}");
-        }
-
         // параллелим: теги и открытие
         var metaTask = Metadata.ReadAsync(file, ct);
         var openTask = Engine.OpenAsync(file, ct);

@@ -2,12 +2,11 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SkorpFiles.Spectacle.Core;
 using SkorpFiles.Spectacle.Core.Contracts;
-using System;
 using System.IO;
 using System.Text;
-using System.Threading.Tasks;
 using System.Windows.Media.Imaging;
 using Windows.Storage;
+using System.Threading.Tasks;
 
 namespace SkorpFiles.Spectacle.App;
 
@@ -26,7 +25,6 @@ public partial class AppViewModel : ObservableObject
         _player.Engine.PlaybackStateChanged += (_, st) => _ui.Invoke(() =>
         {
             IsPlaying = st == PlaybackState.Playing;
-            PlayPauseText = IsPlaying ? "Pause" : "Play";
         });
 
         _player.Engine.DurationChanged += (_, dur) => _ui.Invoke(() =>
@@ -38,22 +36,23 @@ public partial class AppViewModel : ObservableObject
         _player.Engine.PositionChanged += (_, pos) => _ui.Invoke(() =>
         {
             CurrentTime = FormatTime(pos);
-            if (!_isUserSeeking) ProgressValue = pos.TotalSeconds;
+            if (!_isUserSeeking) 
+                ProgressValue = pos.TotalSeconds;
         });
 
         Volume = 0.8;
     }
 
-    [ObservableProperty] private string artist = "";
-    [ObservableProperty] private string title = "";
-    [ObservableProperty] private string albumYear = "";
+    [ObservableProperty] private string artist = string.Empty;
+    [ObservableProperty] private string title = string.Empty;
+    [ObservableProperty] private string albumYear = string.Empty;
 
-    [ObservableProperty] private string trackProperties = "";
+    [ObservableProperty] private string trackProperties = string.Empty;
 
     [ObservableProperty] private BitmapImage? coverImage;
 
-    [ObservableProperty] private string currentTime = "00:00";
-    [ObservableProperty] private string totalTime = "00:00";
+    [ObservableProperty] private string currentTime = FormatTime(TimeSpan.Zero);
+    [ObservableProperty] private string totalTime = FormatTime(TimeSpan.Zero);
 
     [ObservableProperty] private double progressMax = 1;
     [ObservableProperty] private double progressValue = 0;
@@ -64,23 +63,23 @@ public partial class AppViewModel : ObservableObject
         => _player.Engine.Volume = Math.Clamp(value, 0, 1);
 
     [ObservableProperty] private bool isPlaying;
-    [ObservableProperty] private string playPauseText = "Play";
 
     public async Task OpenAndAutoplayAsync(StorageFile file)
     {
         var info = await _player.OpenAsync(file);
 
-        Artist = string.IsNullOrWhiteSpace(info.Artist) ? "" : info.Artist!;
+        Artist = string.IsNullOrWhiteSpace(info.Artist) ? string.Empty : info.Artist!;
         Title = string.IsNullOrWhiteSpace(info.Title) ? Path.GetFileNameWithoutExtension(info.FileName) : info.Title!;
         var year = info.Year is uint y ? y.ToString() : null;
         var album = string.IsNullOrWhiteSpace(info.Album) ? null : info.Album;
-        AlbumYear = $"{album ?? ""}{(year != null && album != null ? " • " : "")}{year ?? ""}";
+        AlbumYear = $"{album ?? string.Empty}{(year != null && album != null ? " • " : string.Empty)}{year ?? string.Empty}";
         TrackProperties = GetTrackProperties(info);
 
-        CoverImage = await CreateCoverAsync(info.CoverBytes);
+        // Asynchronously create the cover bitmap off the UI thread and assign the result when ready.
+        CoverImage = await CreateCoverBitmapAsync(info.CoverBytes);
 
         ProgressValue = 0;
-        CurrentTime = "00:00";
+        CurrentTime = FormatTime(TimeSpan.Zero);
 
         _player.Engine.Play();
     }
@@ -131,7 +130,7 @@ public partial class AppViewModel : ObservableObject
     {
         _player.Engine.Stop();
         ProgressValue = 0;
-        CurrentTime = "00:00";
+        CurrentTime = FormatTime(TimeSpan.Zero);
     }
 
     public void BeginSeek() => _isUserSeeking = true;
@@ -150,18 +149,21 @@ public partial class AppViewModel : ObservableObject
         return $"{t.Minutes:00}:{t.Seconds:00}";
     }
 
-    private static async Task<BitmapImage?> CreateCoverAsync(byte[]? bytes)
+    private static Task<BitmapImage?> CreateCoverBitmapAsync(byte[]? bytes)
     {
-        if (bytes is null || bytes.Length == 0) return null;
+        if (bytes is null || bytes.Length == 0)
+            return Task.FromResult<BitmapImage?>(null);
 
-        var bmp = new BitmapImage();
-        using var ms = new MemoryStream(bytes);
-        ms.Seek(0, SeekOrigin.Begin);
-        bmp.BeginInit();
-        bmp.StreamSource = ms;
-        bmp.CacheOption = BitmapCacheOption.OnLoad;
-        bmp.EndInit();
-        bmp.Freeze();
-        return bmp;
+        return Task.Run(() =>
+        {
+            using var ms = new MemoryStream(bytes);
+            BitmapImage bmp = new BitmapImage();
+            bmp.BeginInit();
+            bmp.StreamSource = ms;
+            bmp.CacheOption = BitmapCacheOption.OnLoad;
+            bmp.EndInit();
+            bmp.Freeze();
+            return bmp ?? null;
+        });
     }
 }

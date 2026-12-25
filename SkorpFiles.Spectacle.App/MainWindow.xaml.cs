@@ -13,7 +13,7 @@ namespace SkorpFiles.Spectacle.App
     {
         public AppViewModel Vm { get; }
 
-        private static readonly string[] AllowedExt = [".mp3", ".wav", ".flac", ".wma"];
+        private static readonly string[] AllowedExt = [".mp3", ".wav", ".flac", ".wma", ".m4a", ".aac", ".aiff"];
 
         public MainWindow()
         {
@@ -32,7 +32,7 @@ namespace SkorpFiles.Spectacle.App
         {
             var dialog = new Microsoft.Win32.OpenFileDialog
             {
-                Filter = "Audio Files (*.mp3;*.wav;*.flac;*.wma)|*.mp3;*.wav;*.flac;*.wma|All Files (*.*)|*.*",
+                Filter = "Audio Files (*.mp3;*.wav;*.flac;*.wma;*.m4a;*.aac;*.aiff)|*.mp3;*.wav;*.flac;*.wma;*.m4a;*.aac;*.aiff|All Files (*.*)|*.*",
                 InitialDirectory = System.Environment.GetFolderPath(System.Environment.SpecialFolder.MyMusic)
             };
 

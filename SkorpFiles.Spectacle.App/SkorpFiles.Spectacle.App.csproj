@@ -10,16 +10,16 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <None Remove="Fonts\Nunito-Italic-VariableFont_wght.ttf" />
-    <None Remove="Fonts\Nunito-VariableFont_wght.ttf" />
-    <None Remove="Pics\folder_4152306 white.png" />
-    <None Remove="Pics\pause_4153164 white.png" />
-    <None Remove="Pics\play_4153150 white.png" />
-    <None Remove="Pics\stop_4153156 white.png" />
+    <None Remove="Assets\Fonts\Nunito-Italic-VariableFont_wght.ttf" />
+    <None Remove="Assets\Fonts\Nunito-VariableFont_wght.ttf" />
+    <None Remove="Assets\Pics\folder_4152306 white.png" />
+    <None Remove="Assets\Pics\pause_4153164 white.png" />
+    <None Remove="Assets\Pics\play_4153150 white.png" />
+    <None Remove="Assets\Pics\stop_4153156 white.png" />
   </ItemGroup>
 
   <ItemGroup>
-    <Resource Include="Pics\folder_4152306 white.png" />
+    <Resource Include="Assets\Pics\folder_4152306 white.png" />
   </ItemGroup>
 
   <ItemGroup>
@@ -31,11 +31,11 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Resource Include="Fonts\Nunito-Italic-VariableFont_wght.ttf" />
-    <Resource Include="Fonts\Nunito-VariableFont_wght.ttf" />
-    <Resource Include="Pics\pause_4153164 white.png" />
-    <Resource Include="Pics\play_4153150 white.png" />
-    <Resource Include="Pics\stop_4153156 white.png" />
+    <Resource Include="Assets\Fonts\Nunito-Italic-VariableFont_wght.ttf" />
+    <Resource Include="Assets\Fonts\Nunito-VariableFont_wght.ttf" />
+    <Resource Include="Assets\Pics\pause_4153164 white.png" />
+    <Resource Include="Assets\Pics\play_4153150 white.png" />
+    <Resource Include="Assets\Pics\stop_4153156 white.png" />
   </ItemGroup>
 
 </Project>

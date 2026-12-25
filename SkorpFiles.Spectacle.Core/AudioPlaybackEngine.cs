@@ -1,9 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading;
-using System.Threading.Tasks;
-using Windows.Media.Core;
+﻿using Windows.Media.Core;
 using Windows.Media.Playback;
 using Windows.Storage;
 using SkorpFiles.Spectacle.Core.Contracts;
@@ -16,22 +11,20 @@ public sealed class AudioPlaybackEngine : IAudioPlaybackEngine
 
     private MediaPlaybackList? _list;
 
-    private readonly object _gate = new();
-    private PlaybackState _state = PlaybackState.Stopped;
-    private TimeSpan _duration = TimeSpan.Zero;
+    private readonly Lock _gate = new();
 
-    private CancellationTokenSource _positionLoopCts = new();
+    private readonly CancellationTokenSource _positionLoopCts = new();
     private Task _positionLoopTask = Task.CompletedTask;
 
     public event EventHandler<PlaybackState>? PlaybackStateChanged;
     public event EventHandler<TimeSpan>? PositionChanged;
     public event EventHandler<TimeSpan>? DurationChanged;
 
-    public PlaybackState State { get { lock (_gate) return _state; } }
+    public PlaybackState State { get; set; } = PlaybackState.Stopped;
 
     public TimeSpan Position => _player.PlaybackSession.Position;
 
-    public TimeSpan Duration { get { lock (_gate) return _duration; } }
+    public TimeSpan Duration { get; set; } = TimeSpan.Zero;
 
     public double Volume
     {
@@ -49,7 +42,6 @@ public sealed class AudioPlaybackEngine : IAudioPlaybackEngine
 
         _player.MediaFailed += (_, __) =>
         {
-            // Ошибка декодирования/источника
             Stop();
         };
 
@@ -57,20 +49,31 @@ public sealed class AudioPlaybackEngine : IAudioPlaybackEngine
     }
 
     /// <summary>
-    /// Интерфейсный метод: открывает один файл.
-    /// Внутри всё равно используем MediaPlaybackList (база для gapless).
+    /// Asynchronously opens the specified storage file and prepares it for audio playback.
     /// </summary>
+    /// <remarks>This method initiates the opening of the file and may throw exceptions if the file cannot be
+    /// accessed or opened.</remarks>
+    /// <param name="file">The storage file to be opened. This parameter cannot be null.</param>
+    /// <param name="ct">A cancellation token that can be used to cancel the operation. The default value is a token that cannot be
+    /// canceled.</param>
+    /// <returns>A task that represents the asynchronous operation of opening the file for playback.</returns>
     public Task OpenAsync(StorageFile file, CancellationToken ct = default)
-        => SetQueueAsync(new[] { file }, startIndex: 0, ct);
+        => SetQueueAsync([file], startIndex: 0, ct);
 
     /// <summary>
-    /// Доп. метод: задать очередь треков (gapless между ними).
+    /// Sets the playback queue with the provided collection of storage files, starting from the specified index.
     /// </summary>
+    /// <param name="files">Collection of files.</param>
+    /// <param name="startIndex">Index of the start item</param>
+    /// <param name="ct">A cancellation token that can be used to cancel the operation.</param>
+    /// <returns></returns>
+    /// <exception cref="ArgumentException"></exception>
+    /// <exception cref="ArgumentOutOfRangeException"></exception>
     public Task SetQueueAsync(IEnumerable<StorageFile> files, int startIndex = 0, CancellationToken ct = default)
     {
         ct.ThrowIfCancellationRequested();
 
-        var listFiles = files?.ToList() ?? new List<StorageFile>();
+        var listFiles = files?.ToList() ?? [];
         if (listFiles.Count == 0)
             throw new ArgumentException("Queue is empty.", nameof(files));
 
@@ -95,21 +98,27 @@ public sealed class AudioPlaybackEngine : IAudioPlaybackEngine
 
         _player.Source = _list;
 
-        lock (_gate) _duration = TimeSpan.Zero;
+        lock (_gate)
+        {
+            Duration = TimeSpan.Zero;
+        }
         RaiseDurationChanged(TimeSpan.Zero);
 
         return Task.CompletedTask;
     }
 
     /// <summary>
-    /// Доп. метод: добавить трек в конец очереди.
+    /// Adds a single file to the end of the current playback queue. If the queue is not yet initialized, it creates a new queue with the provided file as the first item.
     /// </summary>
+    /// <param name="file">A file to add.</param>
+    /// <param name="ct">A cancellation token that can be used to cancel the operation.</param>
+    /// <returns></returns>
     public Task EnqueueAsync(StorageFile file, CancellationToken ct = default)
     {
         ct.ThrowIfCancellationRequested();
 
         if (_list is null)
-            return SetQueueAsync(new[] { file }, 0, ct);
+            return SetQueueAsync([file], 0, ct);
 
         var source = MediaSource.CreateFromStorageFile(file);
         _list.Items.Add(new MediaPlaybackItem(source));
@@ -119,7 +128,7 @@ public sealed class AudioPlaybackEngine : IAudioPlaybackEngine
     public void Play()
     {
         _player.Play();
-        // состояние обновится из PlaybackStateChanged
+        // status will be refreshed from PlaybackStateChanged
     }
 
     public void Pause()
@@ -133,7 +142,7 @@ public sealed class AudioPlaybackEngine : IAudioPlaybackEngine
         _player.PlaybackSession.Position = TimeSpan.Zero;
         SetState(PlaybackState.Stopped);
 
-        // Чтобы UI сразу получил сброс позиции (часто ожидаемо)
+        // To reset position and duration immediately, as the MediaPlayer may take some time to update them after stopping, and it's often expected for the UI to reflect the reset position right away.
         RaisePositionChanged(TimeSpan.Zero);
     }
 
@@ -160,8 +169,8 @@ public sealed class AudioPlaybackEngine : IAudioPlaybackEngine
 
     private void OnCurrentItemChanged(MediaPlaybackList sender, CurrentMediaPlaybackItemChangedEventArgs args)
     {
-        // На смене трека сбрасываем duration и позицию — UI не должен видеть прошлые значения
-        lock (_gate) _duration = TimeSpan.Zero;
+        lock (_gate)
+            Duration = TimeSpan.Zero;
         RaiseDurationChanged(TimeSpan.Zero);
         RaisePositionChanged(TimeSpan.Zero);
     }
@@ -186,7 +195,8 @@ public sealed class AudioPlaybackEngine : IAudioPlaybackEngine
     private void OnNaturalDurationChanged(MediaPlaybackSession sender, object args)
     {
         var d = sender.NaturalDuration;
-        lock (_gate) _duration = d;
+        lock (_gate)
+            Duration = d;
         RaiseDurationChanged(d);
     }
 
@@ -195,8 +205,8 @@ public sealed class AudioPlaybackEngine : IAudioPlaybackEngine
         bool changed;
         lock (_gate)
         {
-            changed = _state != newState;
-            _state = newState;
+            changed = State != newState;
+            State = newState;
         }
 
         if (changed)
@@ -207,7 +217,6 @@ public sealed class AudioPlaybackEngine : IAudioPlaybackEngine
     {
         _positionLoopTask = Task.Run(async () =>
         {
-            // PeriodicTimer доступен в .NET 6+
             using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(250));
             var ct = _positionLoopCts.Token;
 
@@ -215,7 +224,7 @@ public sealed class AudioPlaybackEngine : IAudioPlaybackEngine
             {
                 while (await timer.WaitForNextTickAsync(ct).ConfigureAwait(false))
                 {
-                    // Не спамим позицию, когда не играем
+                    // Don't raise position changed if not playing, to avoid unnecessary UI updates and potential performance issues. Position will be updated when playback starts or when seeking.
                     if (State == PlaybackState.Playing)
                         RaisePositionChanged(Position);
                 }
@@ -242,7 +251,14 @@ public sealed class AudioPlaybackEngine : IAudioPlaybackEngine
         }
 
         _positionLoopCts.Cancel();
-        try { _positionLoopTask.Wait(TimeSpan.FromSeconds(1)); } catch { /* ignore */ }
+        try 
+        {
+            _positionLoopTask.Wait(TimeSpan.FromSeconds(1)); 
+        } 
+        catch 
+        {
+            /* ignore */ 
+        }
         _positionLoopCts.Dispose();
 
         _player.Dispose();

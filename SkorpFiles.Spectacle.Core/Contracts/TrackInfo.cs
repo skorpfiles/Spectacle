@@ -10,7 +10,5 @@ public sealed class TrackInfo
     public int? BitrateKbps { get; init; }
     public double? SampleRateKHz { get; init; }
     public int? BitsPerSample { get; init; }
-
-    // Обложка как bytes (UI сам решает, как превратить в BitmapImage)
     public byte[]? CoverBytes { get; init; }
 }

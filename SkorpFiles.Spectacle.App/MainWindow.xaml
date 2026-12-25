@@ -29,9 +29,9 @@
 
         <!-- Верх -->
         <StackPanel Grid.Row="0" Margin="24,12">
-            <TextBlock Text="{Binding Artist}" TextAlignment="Center" Opacity="0.85" FontSize="25" FontFamily="pack://application:,,,/Fonts/#Nunito" TextTrimming="CharacterEllipsis"/>
-            <TextBlock Text="{Binding Title}" TextAlignment="Center" LineHeight="60" FontSize="40" FontWeight="SemiBold" FontFamily="pack://application:,,,/Fonts/#Nunito" TextTrimming="CharacterEllipsis"/>
-            <TextBlock Text="{Binding AlbumYear}" TextAlignment="Center" Opacity="0.7" FontSize="18" FontFamily="pack://application:,,,/Fonts/#Nunito" TextTrimming="CharacterEllipsis"/>
+            <TextBlock Text="{Binding Artist}" TextAlignment="Center" Opacity="0.85" FontSize="25" FontFamily="pack://application:,,,/Assets/Fonts/#Nunito" TextTrimming="CharacterEllipsis"/>
+            <TextBlock Text="{Binding Title}" TextAlignment="Center" LineHeight="60" FontSize="40" FontWeight="SemiBold" FontFamily="pack://application:,,,/Assets/Fonts/#Nunito" TextTrimming="CharacterEllipsis"/>
+            <TextBlock Text="{Binding AlbumYear}" TextAlignment="Center" Opacity="0.7" FontSize="18" FontFamily="pack://application:,,,/Assets/Fonts/#Nunito" TextTrimming="CharacterEllipsis"/>
         </StackPanel>
 
         <!-- Обложка -->
@@ -87,7 +87,7 @@
                     </Grid.ColumnDefinitions>
 
                     <Button Grid.Column="0" Margin="0,0,10,0" Background="Transparent" BorderThickness="0" Click="OpenFile_Click">
-                        <Image Source="/Pics/folder_4152306 white.png"
+                        <Image Source="/Assets/Pics/folder_4152306 white.png"
                            Width="24"
                            Height="24"
                            Stretch="Uniform"/>
@@ -99,7 +99,7 @@
                            Stretch="Uniform"/>
                     </Button>
                     <Button Grid.Column="2" Margin="0,0,10,0" Background="Transparent" BorderThickness="0" Command="{Binding StopCommand}">
-                        <Image Source="/Pics/stop_4153156 white.png"
+                        <Image Source="/Assets/Pics/stop_4153156 white.png"
                            Width="24"
                            Height="24"
                            Stretch="Uniform"/>
