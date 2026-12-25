@@ -7,7 +7,9 @@
 	</PropertyGroup>
 
 	<ItemGroup>
-		<PackageReference Include="TagLibSharp" Version="*" />
+		<PackageReference Include="NAudio.Wasapi" Version="3.4.0" />
+		<PackageReference Include="NLayer" Version="3.1.1" />
+		<PackageReference Include="TagLibSharp" Version="2.3.0" />
 	</ItemGroup>
 
 </Project>

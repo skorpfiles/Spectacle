@@ -53,6 +53,19 @@
 
             <StackPanel>
 
+                <!-- Ошибка -->
+                <TextBlock Text="{Binding ErrorMessage}" Foreground="#FF9A9A" TextWrapping="Wrap" Margin="0,0,0,12">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding ErrorMessage}" Value="">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+
                 <!-- Прогресс -->
                 <Grid Margin="0,0,0,12">
                     <Grid.ColumnDefinitions>
@@ -83,6 +96,7 @@
                         <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="220"/>
                     </Grid.ColumnDefinitions>
 
@@ -106,8 +120,13 @@
                     </Button>
                     <TextBlock Grid.Column="3" VerticalAlignment="Center" Text="{Binding TrackProperties}"/>
 
-                    <TextBlock Grid.Column="5" Margin="0,0,10,0" VerticalAlignment="Center" Opacity="0.75" Text="Volume"/>
-                    <Slider VerticalAlignment="Center" Grid.Column="6"
+                    <CheckBox Grid.Column="5" Margin="0,0,20,0" VerticalAlignment="Center" Foreground="#FFFFFF"
+                              IsChecked="{Binding ExclusiveMode}"
+                              Content="Exclusive mode"
+                              ToolTip="Play directly to the device at the track's own sample rate. Other apps are silent while the track plays."/>
+
+                    <TextBlock Grid.Column="6" Margin="0,0,10,0" VerticalAlignment="Center" Opacity="0.75" Text="Volume"/>
+                    <Slider VerticalAlignment="Center" Grid.Column="7"
                             Minimum="0"
                             Maximum="1"
                             Value="{Binding Volume, Mode=TwoWay}"/>

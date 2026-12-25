@@ -5,7 +5,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
-using Windows.Storage;
+using System.Windows.Interop;
 
 namespace SkorpFiles.Spectacle.App
 {
@@ -13,33 +13,44 @@ namespace SkorpFiles.Spectacle.App
     {
         public AppViewModel Vm { get; }
 
-        private static readonly string[] AllowedExt = [".mp3", ".wav", ".flac", ".wma", ".m4a", ".aac", ".aiff"];
+        private readonly PlayerService _player;
+
+        private readonly SystemMediaControls _mediaControls;
+
+        private static readonly string[] AllowedExt = [".mp3", ".wav", ".flac", ".wma", ".m4a", ".aac", ".aiff", ".aif"];
 
         public MainWindow()
         {
             InitializeComponent();
 
-            var engine = new AudioPlaybackEngine();
+            var engine = new WasapiPlaybackEngine();
             var meta = new TagLibMetadataReader();
-            var player = new PlayerService(engine, meta);
+            _player = new PlayerService(engine, meta);
 
-            Vm = new AppViewModel(player, Dispatcher);
+            Vm = new AppViewModel(_player, Dispatcher);
 
             Root.DataContext = Vm;
+
+            _mediaControls = new SystemMediaControls(new WindowInteropHelper(this).EnsureHandle(), Vm, Dispatcher);
+        }
+
+        protected override void OnClosed(EventArgs e)
+        {
+            _player.Dispose();
+            base.OnClosed(e);
         }
 
         private async void OpenFile_Click(object sender, RoutedEventArgs e)
         {
             var dialog = new Microsoft.Win32.OpenFileDialog
             {
-                Filter = "Audio Files (*.mp3;*.wav;*.flac;*.wma;*.m4a;*.aac;*.aiff)|*.mp3;*.wav;*.flac;*.wma;*.m4a;*.aac;*.aiff|All Files (*.*)|*.*",
+                Filter = "Audio Files (*.mp3;*.wav;*.flac;*.wma;*.m4a;*.aac;*.aiff;*.aif)|*.mp3;*.wav;*.flac;*.wma;*.m4a;*.aac;*.aiff;*.aif|All Files (*.*)|*.*",
                 InitialDirectory = System.Environment.GetFolderPath(System.Environment.SpecialFolder.MyMusic)
             };
 
             if (dialog.ShowDialog() == true)
             {
-                var file = await StorageFile.GetFileFromPathAsync(dialog.FileName);
-                await Vm.OpenAndAutoplayAsync(file);
+                await Vm.OpenAndAutoplayAsync(dialog.FileName);
             }
         }
 
@@ -66,8 +77,7 @@ namespace SkorpFiles.Spectacle.App
                     var filePath = files[0];
                     if (AllowedExt.Contains(Path.GetExtension(filePath), StringComparer.OrdinalIgnoreCase))
                     {
-                        var file = await StorageFile.GetFileFromPathAsync(filePath);
-                        await Vm.OpenAndAutoplayAsync(file);
+                        await Vm.OpenAndAutoplayAsync(filePath);
                     }
                 }
             }

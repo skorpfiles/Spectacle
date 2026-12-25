@@ -17,27 +17,40 @@ public partial class AppViewModel : ObservableObject
 
     private bool _isUserSeeking;
 
+    private TrackInfo? _track;
+    private int? _outputSampleRate; // in Hz, unknown until the track starts playing
+
     public AppViewModel(PlayerService player, System.Windows.Threading.Dispatcher ui)
     {
         _player = player;
         _ui = ui;
 
-        _player.Engine.PlaybackStateChanged += (_, st) => _ui.Invoke(() =>
+        // The handlers are queued rather than invoked synchronously, so that the UI never blocks the engine's threads.
+        _player.Engine.PlaybackStateChanged += (_, st) => _ui.InvokeAsync(() =>
         {
             IsPlaying = st == PlaybackState.Playing;
+            if (IsPlaying)
+                ErrorMessage = string.Empty;
         });
 
-        _player.Engine.DurationChanged += (_, dur) => _ui.Invoke(() =>
+        _player.Engine.DurationChanged += (_, dur) => _ui.InvokeAsync(() =>
         {
             TotalTime = FormatTime(dur);
             ProgressMax = Math.Max(1, dur.TotalSeconds);
         });
 
-        _player.Engine.PositionChanged += (_, pos) => _ui.Invoke(() =>
+        _player.Engine.PositionChanged += (_, pos) => _ui.InvokeAsync(() =>
         {
             CurrentTime = FormatTime(pos);
             if (!_isUserSeeking) 
                 ProgressValue = pos.TotalSeconds;
+        });
+
+        _player.Engine.PlaybackFailed += (_, message) => _ui.InvokeAsync(() => ErrorMessage = $"Playback stopped: {message}");
+        _player.Engine.OutputSampleRateChanged += (_, sampleRate) => _ui.InvokeAsync(() =>
+        {
+            _outputSampleRate = sampleRate;
+            TrackProperties = GetTrackProperties(_track);
         });
 
         Volume = 0.8;
@@ -48,6 +61,8 @@ public partial class AppViewModel : ObservableObject
     [ObservableProperty] private string albumYear = string.Empty;
 
     [ObservableProperty] private string trackProperties = string.Empty;
+
+    [ObservableProperty] private string errorMessage = string.Empty;
 
     [ObservableProperty] private BitmapImage? coverImage;
 
@@ -62,17 +77,36 @@ public partial class AppViewModel : ObservableObject
     partial void OnVolumeChanged(double value)
         => _player.Engine.Volume = Math.Clamp(value, 0, 1);
 
+    [ObservableProperty] private bool exclusiveMode;
+
+    partial void OnExclusiveModeChanged(bool value)
+        => _player.Engine.ExclusiveMode = value;
+
     [ObservableProperty] private bool isPlaying;
 
-    public async Task OpenAndAutoplayAsync(StorageFile file)
+    public async Task OpenAndAutoplayAsync(string path)
     {
-        var info = await _player.OpenAsync(file);
+        ErrorMessage = string.Empty;
+
+        TrackInfo info;
+        try
+        {
+            var file = await StorageFile.GetFileFromPathAsync(path);
+            info = await _player.OpenAsync(file);
+        }
+        catch (Exception ex)
+        {
+            ErrorMessage = $"Can't open {Path.GetFileName(path)}: {ex.Message.Trim()}";
+            return;
+        }
 
         Artist = string.IsNullOrWhiteSpace(info.Artist) ? string.Empty : info.Artist!;
         Title = string.IsNullOrWhiteSpace(info.Title) ? Path.GetFileNameWithoutExtension(info.FileName) : info.Title!;
         var year = info.Year is uint y ? y.ToString() : null;
         var album = string.IsNullOrWhiteSpace(info.Album) ? null : info.Album;
         AlbumYear = $"{album ?? string.Empty}{(year != null && album != null ? " • " : string.Empty)}{year ?? string.Empty}";
+        _track = info;
+        _outputSampleRate = null;
         TrackProperties = GetTrackProperties(info);
 
         // Asynchronously create the cover bitmap off the UI thread and assign the result when ready.
@@ -93,8 +127,12 @@ public partial class AppViewModel : ObservableObject
         if ((info.BitrateKbps ?? 0) > 0)
             result.Append($"{info.BitrateKbps?.ToString()} kbps ");
 
-        if ((info.SampleRateKHz ?? 0) > 0)
-            result.Append($"{info.SampleRateKHz?.ToString("0.#")} kHz ");
+        if (info.SampleRateKHz is > 0 and var fileSampleRate)
+        {
+            // Show what is really heard: a higher output rate adds no detail to the track, and a lower one removes some.
+            var heardSampleRate = Math.Min(fileSampleRate, _outputSampleRate / 1000.0 ?? fileSampleRate);
+            result.Append($"{heardSampleRate:0.#} kHz ");
+        }
 
         if ((info.BitsPerSample ?? 0) > 0)
             result.Append($"{info.BitsPerSample} bit ");
@@ -114,6 +152,11 @@ public partial class AppViewModel : ObservableObject
         else if (info.FileName.EndsWith(".wav", StringComparison.OrdinalIgnoreCase))
         {
             result.Append("WAV");
+        }
+        else if (info.FileName.EndsWith(".aiff", StringComparison.OrdinalIgnoreCase)
+            || info.FileName.EndsWith(".aif", StringComparison.OrdinalIgnoreCase))
+        {
+            result.Append("AIFF");
         }
         return result.ToString();
     }
@@ -156,14 +199,22 @@ public partial class AppViewModel : ObservableObject
 
         return Task.Run(() =>
         {
-            using var ms = new MemoryStream(bytes);
-            BitmapImage bmp = new BitmapImage();
-            bmp.BeginInit();
-            bmp.StreamSource = ms;
-            bmp.CacheOption = BitmapCacheOption.OnLoad;
-            bmp.EndInit();
-            bmp.Freeze();
-            return bmp ?? null;
+            try
+            {
+                using var ms = new MemoryStream(bytes);
+                BitmapImage bmp = new BitmapImage();
+                bmp.BeginInit();
+                bmp.StreamSource = ms;
+                bmp.CacheOption = BitmapCacheOption.OnLoad;
+                bmp.EndInit();
+                bmp.Freeze();
+                return bmp;
+            }
+            catch (Exception)
+            {
+                // A damaged or unsupported cover picture must not prevent the track from playing.
+                return null;
+            }
         });
     }
 }
