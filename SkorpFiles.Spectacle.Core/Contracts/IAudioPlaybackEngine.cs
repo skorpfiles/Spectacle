@@ -13,10 +13,21 @@ public interface IAudioPlaybackEngine : IDisposable
     /// </summary>
     event EventHandler<string>? PlaybackFailed;
 
+    /// <summary>
+    /// Raised with a description of the output format when playback starts, and with an empty string when it stops.
+    /// </summary>
+    event EventHandler<string>? OutputChanged;
+
     PlaybackState State { get; }
     TimeSpan Position { get; }
     TimeSpan Duration { get; }
     double Volume { get; set; } // 0..1
+
+    /// <summary>
+    /// Whether to play directly to the device, without mixing and resampling by Windows. Other apps are silent meanwhile.
+    /// If the device does not support it for the current track, shared mode is used.
+    /// </summary>
+    bool ExclusiveMode { get; set; }
 
     Task OpenAsync(StorageFile file, CancellationToken ct = default);
 

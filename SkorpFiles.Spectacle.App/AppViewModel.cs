@@ -26,6 +26,8 @@ public partial class AppViewModel : ObservableObject
         _player.Engine.PlaybackStateChanged += (_, st) => _ui.InvokeAsync(() =>
         {
             IsPlaying = st == PlaybackState.Playing;
+            if (IsPlaying)
+                ErrorMessage = string.Empty;
         });
 
         _player.Engine.DurationChanged += (_, dur) => _ui.InvokeAsync(() =>
@@ -41,7 +43,8 @@ public partial class AppViewModel : ObservableObject
                 ProgressValue = pos.TotalSeconds;
         });
 
-        _player.Engine.PlaybackFailed += (_, message) => _ui.InvokeAsync(() => ErrorMessage = $"Can't play this file: {message}");
+        _player.Engine.PlaybackFailed += (_, message) => _ui.InvokeAsync(() => ErrorMessage = $"Playback stopped: {message}");
+        _player.Engine.OutputChanged += (_, description) => _ui.InvokeAsync(() => OutputDescription = description);
 
         Volume = 0.8;
     }
@@ -51,6 +54,8 @@ public partial class AppViewModel : ObservableObject
     [ObservableProperty] private string albumYear = string.Empty;
 
     [ObservableProperty] private string trackProperties = string.Empty;
+
+    [ObservableProperty] private string outputDescription = string.Empty;
 
     [ObservableProperty] private string errorMessage = string.Empty;
 
@@ -66,6 +71,11 @@ public partial class AppViewModel : ObservableObject
 
     partial void OnVolumeChanged(double value)
         => _player.Engine.Volume = Math.Clamp(value, 0, 1);
+
+    [ObservableProperty] private bool exclusiveMode;
+
+    partial void OnExclusiveModeChanged(bool value)
+        => _player.Engine.ExclusiveMode = value;
 
     [ObservableProperty] private bool isPlaying;
 
@@ -131,6 +141,11 @@ public partial class AppViewModel : ObservableObject
         else if (info.FileName.EndsWith(".wav", StringComparison.OrdinalIgnoreCase))
         {
             result.Append("WAV");
+        }
+        else if (info.FileName.EndsWith(".aiff", StringComparison.OrdinalIgnoreCase)
+            || info.FileName.EndsWith(".aif", StringComparison.OrdinalIgnoreCase))
+        {
+            result.Append("AIFF");
         }
         return result.ToString();
     }

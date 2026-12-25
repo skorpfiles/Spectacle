@@ -5,6 +5,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Interop;
 
 namespace SkorpFiles.Spectacle.App
 {
@@ -14,19 +15,23 @@ namespace SkorpFiles.Spectacle.App
 
         private readonly PlayerService _player;
 
-        private static readonly string[] AllowedExt = [".mp3", ".wav", ".flac", ".wma", ".m4a", ".aac", ".aiff"];
+        private readonly SystemMediaControls _mediaControls;
+
+        private static readonly string[] AllowedExt = [".mp3", ".wav", ".flac", ".wma", ".m4a", ".aac", ".aiff", ".aif"];
 
         public MainWindow()
         {
             InitializeComponent();
 
-            var engine = new AudioPlaybackEngine();
+            var engine = new WasapiPlaybackEngine();
             var meta = new TagLibMetadataReader();
             _player = new PlayerService(engine, meta);
 
             Vm = new AppViewModel(_player, Dispatcher);
 
             Root.DataContext = Vm;
+
+            _mediaControls = new SystemMediaControls(new WindowInteropHelper(this).EnsureHandle(), Vm, Dispatcher);
         }
 
         protected override void OnClosed(EventArgs e)
@@ -39,7 +44,7 @@ namespace SkorpFiles.Spectacle.App
         {
             var dialog = new Microsoft.Win32.OpenFileDialog
             {
-                Filter = "Audio Files (*.mp3;*.wav;*.flac;*.wma;*.m4a;*.aac;*.aiff)|*.mp3;*.wav;*.flac;*.wma;*.m4a;*.aac;*.aiff|All Files (*.*)|*.*",
+                Filter = "Audio Files (*.mp3;*.wav;*.flac;*.wma;*.m4a;*.aac;*.aiff;*.aif)|*.mp3;*.wav;*.flac;*.wma;*.m4a;*.aac;*.aiff;*.aif|All Files (*.*)|*.*",
                 InitialDirectory = System.Environment.GetFolderPath(System.Environment.SpecialFolder.MyMusic)
             };
 
